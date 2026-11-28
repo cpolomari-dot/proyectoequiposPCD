@@ -1,35 +1,60 @@
 #include "Banco.h"
+#include "Config.h"
+#include "Estadisticas.h"
+#include "Traza.h"
+#include "Vigilante.h"
+#include <string>
 
-Banco::Banco(int cuentas, int distancia, int operaciones, int umbral)
-    : cuentas_(cuentas), distancia_(distancia),
-      operaciones_(operaciones), umbral_(umbral) {}
+Banco::Banco(Contexto ctx, int cuentas, int distancia, int operaciones, int umbral)
+    : ctx_(ctx),
+      cuentas_(cuentas),                           // crea las cuentas necesarias con el saldo indicado en el enunciado
+      distancia_(distancia),
+      operaciones_(operaciones),
+      umbral_(umbral),
+      carrera_(ctx.config.fallo("carrera")) {}     // se pregunta si se activa fallo para activar modo carrera
 
+// Hilo del cliente. Cada cliente trabaja siempre con las mismas dos cuentas.
 void Banco::cliente(int i) {
     const int n = static_cast<int>(cuentas_.size());
-    const int a = i % n;
-    const int b = (i + distancia_) % n;
+    const int a = i % n;                           // primera cuenta del cliente
+    const int b = (i + distancia_) % n;            // segunda cuenta del cliente
 
     for (int j = 0; j < operaciones_; ++j) {
+        // a en las operaciones pares y b en las impares esto es para que no se bloquee el hilo y se pueda hacer la transferencia
         const int origen  = (j % 2 == 0) ? a : b;
         const int destino = (j % 2 == 0) ? b : a;
 
-        if (j % 5 <= 2) {                                   // tipos 0, 1, 2: transferencia
-            const long importe = 10 + (13L * i + 7L * j) % 100;
-            const bool hecha = Cuenta::transferir(cuentas_[origen], cuentas_[destino], importe);
+        // El tipo de operación depende de j % 5  0, 1 y 2 son transferencias.
+        if (j % 5 <= 2) {
+            const long importe = 10 + (13L * i + 7L * j) % 100;   // fórmula que sacamos del enunciado del problema del codigo
+            const bool hecha = Cuenta::transferir(cuentas_[origen], cuentas_[destino],
+                                                  importe, ctx_.estadisticas, carrera_);
+            // Si se hizo y el importe es sospechoso, hay que avisar al antifraude.
             if (hecha && importe >= umbral_) {
-                // TODO (P4): poner la cuenta origen en la cola antifraude
+                // Parte de p4 activar anti fraude
             }
         }
-        // TODO (P2): j % 5 == 3 es un ingreso de 30, y j % 5 == 4 una retirada de 60
-        // TODO: Vigilante::progreso() y la métrica "operaciones hechas"
+        // TODO (P2): j % 5 == 3 es un ingreso de 30 euros en el origen
+        // TODO (P2): j % 5 == 4 es una retirada de 60 euros del origen
+
+        // terminamos la operacion si la trza esta activa
+        if (ctx_.traza.activa()) {
+            ctx_.traza.evento("cliente " + std::to_string(i), "operación " + std::to_string(j));
+        }
+        ctx_.estadisticas.sumar("operaciones hechas", 1);
+        ctx_.vigilante.progreso();                 // sin esto el vigilante corta a los 2 s para que no se quede bloqueado el programa
     }
 }
 
+// Suma de todos los saldos. saldo() coge el mutex de cada cuenta para que no haya data races.
 long Banco::total() const {
     long suma = 0;
-    for (const Cuenta& c : cuentas_) suma += c.saldo();
+    for (const Cuenta& c : cuentas_) {
+        suma += c.saldo();
+    }
     return suma;
 }
+
 
 //Parte 3 - Quique
 
