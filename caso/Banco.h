@@ -1,13 +1,17 @@
 #include "Cuenta.h"
 #include "Estadisticas.h"
+#include "Contexto.h"      
 
 class Banco {
 public:
-    Banco(int cuentas, int distancia, int operaciones, int umbral);
+    //recibe los valores del proyecto (contexto)
+    Banco(Contexto ctx, int cuentas, int distancia, int operaciones, int umbral);
 
-    void cliente(int i);      // el hilo del cliente i
+    //cuerpo de los hilos del banco (clientes, auditor y nómina)
+    void cliente(int i);      
     void auditor();
-    long total() const;       // suma de saldos (provisional, para probar)
+    // suma total de los saldos sirve para que podmaos utilizar invariane y vomprobar que la suma de los saldos es correcta y no hay errores en las transferencias
+    long total() const;       
 
     //Cierre y comprobación de invariantes
 
@@ -25,10 +29,13 @@ private:
 
 	void comprobarInvariantesConCuentasBloqueadas(); // Comprobar las invariantes con todas las cuentas bloqueadas y registrar las violaciones en las estadísticas
 
-    std::vector<Cuenta> cuentas_;
-    int distancia_;
-    int operaciones_;
-    int umbral_;
+    // Metodos para el auditor y la nomina
+    Contexto ctx_;                  // acceso a config, estadísticas, traza y vigilante
+    std::vector<Cuenta> cuentas_;   // las N cuentas del banco (cada una con 200 euros, su mutex y su variable de condición)
+    int distancia_;                 //  separación entre las dos cuentas de cada cliente 
+    int operaciones_;               // operaciones que hace cada cliente 
+    int umbral_;                    // importe desde el que una transferencia es sospechosa
+    bool carrera_;                  // true si se ha pasado --fallo carrera: las transferencias no cogen los mutex
 
     // Parámetros y referencias necesarias para auditor, nómina e invariantes
 
