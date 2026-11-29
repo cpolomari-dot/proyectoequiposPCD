@@ -6,21 +6,30 @@
 #include <chrono>
 #include <string>
 #include <thread>
-
+// permite elegir el modo de funcionamiento del banco según la configuración
+ModoTransferencia elegirModo(const Config& config) {
+    if (config.fallo("carrera")) {
+        return ModoTransferencia::Carrera;
+    }
+    if (config.fallo("interbloqueo")) {
+        return ModoTransferencia::Interbloqueo;
+    }
+    return ModoTransferencia::Correcto;
+}
 Banco::Banco(Contexto ctx, int cuentas, int distancia, int operaciones, int umbral)
     : ctx_(ctx),
       cuentas_(cuentas),                           // crea las cuentas necesarias con el saldo indicado en el enunciado
       distancia_(distancia),
       operaciones_(operaciones),
       umbral_(umbral),
-      carrera_(ctx.config.fallo("carrera")),       // se pregunta si se activa fallo para activar modo carrera
+      modo_(elegirModo(ctx.config)),               // elegir el modo de funcionamiento del banco según la configuración
       periodo_auditor_(ctx.config.entero("periodo_auditor", 20)),
       fallo_inanicion_(ctx.config.fallo("inanicion")),
       estadisticas_(ctx.estadisticas) {}
 
 // Hilo del cliente. Cada cliente trabaja siempre con las mismas dos cuentas.
 void Banco::cliente(int i) {
-    const int n = static_cast<int>(cuentas_.size());
+    const int n = (int)cuentas_.size();
     const int a = i % n;                           // primera cuenta del cliente
     const int b = (i + distancia_) % n;            // segunda cuenta del cliente
 
@@ -31,9 +40,8 @@ void Banco::cliente(int i) {
 
         // El tipo de operación depende de j % 5  0, 1 y 2 son transferencias.
         if (j % 5 <= 2) {
-            const long importe = 10 + (13L * i + 7L * j) % 100;   // fórmula que sacamos del enunciado del problema del codigo
-            const bool hecha = Cuenta::transferir(cuentas_[origen], cuentas_[destino],
-                                                  importe, ctx_.estadisticas, carrera_);
+            const long importe = 10 + (13 * i + 7 * j) % 100;   // fórmula que sacamos del enunciado del problema del codigo
+            const bool hecha = cuentas_[origen].transferirA(cuentas_[destino], importe, ctx_.estadisticas, modo_);
             // Si se hizo y el importe es sospechoso, hay que avisar al antifraude.
             if (hecha && importe >= umbral_) {
                 // Parte de p4 activar anti fraude

@@ -41,7 +41,8 @@ private:
     int distancia_;                 //  separación entre las dos cuentas de cada cliente 
     int operaciones_;               // operaciones que hace cada cliente 
     int umbral_;                    // importe desde el que una transferencia es sospechosa
-    bool carrera_;                  // true si se ha pasado --fallo carrera: las transferencias no cogen los mutex
+    ModoTransferencia modo_;        // sirve para elegir el modo de funcionamiento del banco según la configuración
+    bool carrera_;                  // si es true activa el fallo de carrera (no coge mutex)
     int periodo_auditor_;
     bool fallo_inanicion_;
     Estadisticas& estadisticas_;
