@@ -1,33 +1,39 @@
+#pragma once
+
+#include <condition_variable>
+#include <mutex>
+#include <vector>
+
 #include "Cuenta.h"
 #include "Estadisticas.h"
 #include "Contexto.h"      
 
 class Banco {
+
 public:
     //recibe los valores del proyecto (contexto)
     Banco(Contexto ctx, int cuentas, int distancia, int operaciones, int umbral);
 
-    //cuerpo de los hilos del banco (clientes, auditor y nómina)
-    void cliente(int i);      
-    void auditor();
+    // Hilos gestionados por Banco 
+
+    void cliente(int i); //El hilo de un cliente que realiza operaciones de transferencia entre cuentas
+    void auditor(); //El hilo del auditor que comprueba invariantes y estadísticas
+    void nomina(); //El hilo de la nómina que realiza ingresos y retiradas periódicas
+
+    // Cierre, comprobación de invariantes y consulta
+
+    void cerrarAuditorYNomina();
+    void comprobarInvariantesFinales();
     // suma total de los saldos sirve para que podmaos utilizar invariane y vomprobar que la suma de los saldos es correcta y no hay errores en las transferencias
-    long total() const;       
+    long total() const; //Suma los saldos de todas las cuentas
 
-    //Cierre y comprobación de invariantes
+    // Contabilización de ingresos y retiradas para el invariante de suma
 
-	void cerrarAuditorYNomina(); // Indica a los hilos del auditor y de la nómina que deben detenerse y notifica a los hilos que están esperando en las condiciones de cierre
-    void comprobarinvariantesFinales();
-    long total() const;
-
-    //Registro de ingresos y retiradas para el invariante suma
-
-    void registrarIngreso(long cantidad);
-	void registrarRetirada(long cantidad);
-
+    void registrarIngreso(long cantidad); //Suma los ingresos
+    void registrarRetirada(long cantidad); //Sumas las retiradas de forma segura
 
 private:
-
-	void comprobarInvariantesConCuentasBloqueadas(); // Comprobar las invariantes con todas las cuentas bloqueadas y registrar las violaciones en las estadísticas
+    void comprobarInvariantesConCuentasBloqueadas();
 
     // Metodos para el auditor y la nomina
     Contexto ctx_;                  // acceso a config, estadísticas, traza y vigilante
@@ -36,23 +42,21 @@ private:
     int operaciones_;               // operaciones que hace cada cliente 
     int umbral_;                    // importe desde el que una transferencia es sospechosa
     bool carrera_;                  // true si se ha pasado --fallo carrera: las transferencias no cogen los mutex
+    int periodo_auditor_;
+    bool fallo_inanicion_;
+    Estadisticas& estadisticas_;
 
-    // Parámetros y referencias necesarias para auditor, nómina e invariantes
 
-    int periodo_auditor_ = 20;
-    bool fallo_inanicion_ = false;
-    Estadisticas* estadisticas_ = nullptr; // O referencia inicializada en constructor
-
-    // Sincronización para el cierre limpio de auditor y nómina
+    // Cierre limpio del auditor y de la nómina con el monitor interno de estado
 
     std::mutex mtx_estado_;
     std::condition_variable cv_cierre_;
     bool detener_hilos_ = false;
 
-    // Totales para comprobar: suma == 200*N + ingresos - retiradas
+
+    // El mutex y los contadores protegidos para el cálculo del saldo esperado, en el invariante
 
     std::mutex mtx_totales_;
     long long ingresos_ = 0;
     long long retiradas_ = 0;
-};
 };
