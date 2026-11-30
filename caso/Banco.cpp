@@ -27,12 +27,18 @@ void Banco::cliente(int i) {
             const long importe = 10 + (13L * i + 7L * j) % 100;
             const bool hecha = Cuenta::transferir(cuentas_[origen], cuentas_[destino], importe);
             if (hecha && importe >= umbral_) {
-                // TODO (P4): poner la cuenta origen en la cola antifraude
+                if (antifraude_ != nullptr) {
+                    antifraude_->encolar(origen);
+                }
             }
         }
         // TODO (P2): j % 5 == 3 es un ingreso de 30, y j % 5 == 4 una retirada de 60
         // TODO: Vigilante::progreso() y la métrica "operaciones hechas"
     }
+}
+
+void Banco::conectarAntifraude(Antifraude* antifraude) {
+    antifraude_ = antifraude;
 }
 
 long Banco::total() const {
