@@ -1,8 +1,32 @@
 # Diseño de concurrencia — Caso 3 (Banco)
 
-## 1. Monitor `Cuenta` (Parte P2 — Pouria / P1)
+## 1. Cola `Antifraude` (Parte P4 — Nata)
 
-La clase `Cuenta` está implementada como un monitor que encapsula el saldo bancario, un mutex para garantizar la exclusión mutua y una variable de condición para la sincronización condicional (Tema 5 y Tema 7).
+La clase `Antifraude` implementa una cola acotada de capacidad fija `CAPACIDAD = 8` siguiendo el patrón productor-consumidor con semáforos (Tema 6, Regla 3 del enunciado):
+- `_huecos`: `Semaforo` propio (monitor), inicializado a `8`.
+- `_elementos`: `std::counting_semaphore<8>`, inicializado a `0`.
+- `_mutexCola`: `std::mutex` para exclusión mutua sobre `std::queue<int> _cola` (siempre mediante `std::lock_guard<std::mutex>`).
+- Cierre ordenado: se encola el valor centinela `-1`; al desencolarlo, el hilo antifraude sale del bucle y termina.
+
+### Tabla de predicados y sincronización (`Antifraude`)
+
+| Operación | Espera mientras… | Quién avisa |
+|---|---|---|
+| `Antifraude::encolar(cuenta)` | No hay huecos libres (`_huecos == 0`, cola llena con 8 elementos) | `Antifraude::desencolar()` al llamar a `_huecos.release()` tras extraer un elemento |
+| `Antifraude::desencolar()` | No hay elementos disponibles (`_elementos == 0`, cola vacía) | `Antifraude::encolar(cuenta)` al llamar a `_elementos.release()` tras insertar una cuenta (o `-1` en el cierre) |
+
+> **Orden de adquisición:** tanto `encolar` como `desencolar` adquieren primero su semáforo (`_huecos` / `_elementos`) y **después** bloquean `_mutexCola`. Nunca se duerme manteniendo `_mutexCola` cogido, evitando así el interbloqueo entre productor y consumidor.
+
+---
+
+## 2. Otros monitores del Caso 3 (pendiente de completar por el resto del equipo)
+
+- **`Semaforo` (P5):** pendiente de completar por P5 (`acquire()`, `tryAcquireFor()`, `release()`).
+- **`Cuenta` (P1 / P2):** pendiente de completar por P1 y P2 (`retirar()` esperando saldo con `wait_for(20 ms)`, avisado por `ingresar()` y `transferir()`).
+
+---
+
+## 2. Monitor `Cuenta` — Retiradas e Ingresos (Parte P2 — Pouria)
 
 ### Variables privadas
 - `saldo_`: entero largo con el saldo actual de la cuenta (inicia en 200 €).
@@ -13,35 +37,11 @@ La clase `Cuenta` está implementada como un monitor que encapsula el saldo banc
 
 | Operación | Espera mientras… | Quién avisa |
 |---|---|---|
-| `retirar(importe, timeout)` | `saldo_ < importe` (con límite de 20 ms) | `ingresar()` y `transferir()` (en cuenta destino) mediante `cv_.notify_all()` |
+| `retirar(importe, timeout)` | `saldo_ < importe` (con límite de 20 ms) | `ingresar()` y `mover()` (en cuenta destino) mediante `cv_.notify_all()` |
 | `ingresar(importe)` | No espera por condición (adquiere `std::unique_lock<std::mutex>`) | Avisa a los hilos en espera mediante `cv_.notify_all()` |
-| `transferir(origen, destino, importe)` | No espera por condición (adquiere ambos cerrojos con `std::scoped_lock`) | Avisa a los hilos en espera de la cuenta destino con `destino.cv_.notify_all()` |
-| `saldo()` | No espera por condición (adquiere cerrojo de lectura) | No aplica |
+| `transferirA(destino, importe, ...)` | No espera por condición (en modo `Correcto` adquiere ambos cerrojos con `std::scoped_lock`) | Avisa a los hilos en espera de la cuenta destino con `destino.cv_.notify_all()` |
+| `saldo()` | No espera por condición (adquiere `std::lock_guard<std::mutex>`) | No aplica |
 
-### Decisiones de sincronización
-1. **RAII estricto:** 
-   - En `retirar()` e `ingresar()` se emplea `std::unique_lock<std::mutex>` para permitir que la variable de condición libere temporalmente el cerrojo durante la espera y lo vuelva a adquirir al despertar.
-   - En `transferir()` se utiliza `std::scoped_lock` bloqueando simultáneamente `origen.m_` y `destino.m_`, evitando problemas de inversión de cerrojos (interbloqueo).
-2. **Espera con tiempo límite:**
-   - La retirada utiliza `cv_.wait_for(lk, timeout, [&] { return saldo_ >= importe; })`. Si tras el tiempo máximo (20 ms) no hay saldo suficiente, la operación se cancela sin modificar el saldo, registrando la duración de espera en `Estadisticas::registrarEspera("cliente", duracion)`.
-3. **Avisos oportunos:**
-   - Cada vez que una cuenta recibe dinero (mediante un ingreso directo o como destino de una transferencia), se emite `cv_.notify_all()` para evaluar si algún hilo en espera puede completar su retirada.
-4. **Simulación de duración:**
-   - Todas las operaciones del cliente mantienen sus cuentas cogidas durante 1 ms mediante `std::this_thread::sleep_for(std::chrono::milliseconds(1))` conforme a los requisitos del enunciado.
-
----
-
-## 2. Competición (`competicion/Producto.cpp`) (Parte P2 — Pouria)
-
-Para el cálculo del producto acumulado módulo `1 000 000 007` de los `2 000 000` valores generados por `valor(i)`:
-- Se divide el rango `[0, N_VALORES)` de manera uniforme y balanceada entre los `hilos` asignados.
-- Cada hilo calcula independientemente el subproducto de su intervalo con acumulador local, eliminando contención de cerrojos y falsos compartidos (*false sharing*).
-- Al finalizar (`join`), el hilo principal multiplica los resultados parciales de cada hilo módulo `1 000 000 007`, asegurando exactitud matemática y máxima aceleración multinúcleo.
-
----
-
-## 3. Otros monitores y componentes del equipo
-
-- **`Antifraude` (P4 — Nata):** Cola acotada con patrón productor-consumidor usando `Semaforo` y `std::counting_semaphore`.
-- **`Semaforo` y modos de fallo (P5 — Manuel):** Monitor de semáforo con `acquire`, `release` y `tryAcquireFor`.
-- **`Auditor` y `Nomina` (P3 — Quique):** Pasadas periódicas sobre todas las cuentas comprobando invariantes.
+### Competición (`competicion/Producto.cpp`) (Parte P2 — Pouria)
+- Se divide el rango `[0, N_VALORES)` de forma balanceada entre los `hilos` asignados.
+- Cada hilo calcula su subproducto local módulo `1 000 000 007` sin contención de cerrojos y al final se combinan los resultados parciales tras `join()`.
