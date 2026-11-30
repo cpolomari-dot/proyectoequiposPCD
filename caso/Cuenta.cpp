@@ -45,6 +45,35 @@ bool Cuenta::mover(Cuenta& destino, long importe, Estadisticas& estadisticas) {
     return true;
 }
 
+void Cuenta::ingresar(long euros) {
+    std::lock_guard<std::mutex> g(m_);                       // solo cogemos esta cuenta
+    std::this_thread::sleep_for(std::chrono::milliseconds(1)); // el ingreso dura 1 ms con la cuenta cogida
+    saldo_ += euros;
+    ingresos_ += euros;                                      // mismo mutex que el saldo: el auditor nunca ve uno sin el otro
+    cv_.notify_all();                                        // aviso a una retirada que este esperando saldo
+}
+
+bool Cuenta::retirar(long euros, std::chrono::milliseconds plazo, Estadisticas& estadisticas) {
+    std::unique_lock<std::mutex> lock(m_);
+    const auto inicio = std::chrono::steady_clock::now();
+
+    // Espera a que haya saldo suficiente, como mucho plazo. wait_for con predicado devuelve el valor del predicado: false si ha caducado. Mientras espera suelta el mutex de la cuenta.
+    const bool hayDinero = cv_.wait_for(lock, plazo, [this, euros]() { return saldo_ >= euros; });
+    estadisticas.registrarEspera("cliente (retirada esperando saldo)", std::chrono::steady_clock::now() - inicio);
+
+    if (!hayDinero) {
+        return false;                                        // no ha llegado dinero a tiempo: no se hace
+    }
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(1)); // la retirada dura 1 ms con la cuenta cogida
+    saldo_ -= euros;
+    retiradas_ += euros;                                     // mismo mutex que el saldo
+    if (saldo_ < 0) {
+        estadisticas.violacion("saldo negativo tras una retirada");
+    }
+    return true;
+}
+
 long Cuenta::saldo() const {
     std::lock_guard<std::mutex> g(m_);            //protege el acceso a saldo 
     return saldo_;

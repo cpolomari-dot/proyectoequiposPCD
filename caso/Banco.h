@@ -25,12 +25,8 @@ public:
 
     void cerrarAuditorYNomina();
     void comprobarInvariantesFinales();
+    void conectarAntifraude(Antifraude* antifraude);
     long total() const; //Suma los saldos de todas las cuentas
-
-    // Contabilización de ingresos y retiradas para el invariante de suma
-
-    void registrarIngreso(long cantidad); //Suma los ingresos
-    void registrarRetirada(long cantidad); //Sumas las retiradas de forma segura
 
 private:
     void comprobarInvariantesConCuentasBloqueadas();
@@ -42,7 +38,6 @@ private:
     int operaciones_;               // operaciones que hace cada cliente 
     int umbral_;                    // importe desde el que una transferencia es sospechosa
     ModoTransferencia modo_;        // sirve para elegir el modo de funcionamiento del banco según la configuración
-    bool carrera_;                  // si es true activa el fallo de carrera (no coge mutex)
     int periodo_auditor_;
     bool fallo_inanicion_;
     Estadisticas& estadisticas_;
@@ -54,11 +49,4 @@ private:
     std::mutex mtx_estado_;
     std::condition_variable cv_cierre_;
     bool detener_hilos_ = false;
-
-
-    // El mutex y los contadores protegidos para el cálculo del saldo esperado, en el invariante
-
-    std::mutex mtx_totales_;
-    long long ingresos_ = 0;
-    long long retiradas_ = 0;
 };

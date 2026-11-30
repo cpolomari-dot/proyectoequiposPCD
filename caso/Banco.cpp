@@ -38,23 +38,34 @@ void Banco::cliente(int i) {
         const int origen  = (j % 2 == 0) ? a : b;
         const int destino = (j % 2 == 0) ? b : a;
 
+        bool hecha = false;                        // true si la operacion se ha hecho (sin saldo o con el plazo caducado no se hace)
+
         // El tipo de operación depende de j % 5  0, 1 y 2 son transferencias.
         if (j % 5 <= 2) {
             const long importe = 10 + (13 * i + 7 * j) % 100;   // fórmula que sacamos del enunciado del problema del codigo
-            const bool hecha = cuentas_[origen].transferirA(cuentas_[destino], importe, ctx_.estadisticas, modo_);
-            // Si se hizo y el importe es sospechoso, hay que avisar al antifraude.
+            hecha = cuentas_[origen].transferirA(cuentas_[destino], importe, ctx_.estadisticas, modo_);
+            // Si se hizo y el importe es sospechoso, hay que avisar al antifraude (aqui transferirA ya ha soltado los mutex, asi no esperamos con una cuenta cogida si la cola esta llena).
             if (hecha && importe >= umbral_) {
-                // TODO (P4): poner la cuenta origen en la cola antifraude
+                if (antifraude_ != nullptr) {
+                    antifraude_->encolar(origen);
+                }
             }
+        } else if (j % 5 == 3) {
+            // j % 5 == 3 es un ingreso de 30 euros en el origen
+            cuentas_[origen].ingresar(30);
+            hecha = true;
+        } else {
+            // j % 5 == 4 es una retirada de 60 euros del origen, espera como mucho 20 ms a que llegue dinero
+            hecha = cuentas_[origen].retirar(60, std::chrono::milliseconds(20), ctx_.estadisticas);
         }
-        // TODO (P2): j % 5 == 3 es un ingreso de 30 euros en el origen
-        // TODO (P2): j % 5 == 4 es una retirada de 60 euros del origen
 
         // terminamos la operacion si la trza esta activa
         if (ctx_.traza.activa()) {
             ctx_.traza.evento("cliente " + std::to_string(i), "operación " + std::to_string(j));
         }
-        ctx_.estadisticas.sumar("operaciones hechas", 1);
+        if (hecha) {
+            ctx_.estadisticas.sumar("operaciones hechas", 1);
+        }
         ctx_.vigilante.progreso();                 // sin esto el vigilante corta a los 2 s para que no se quede bloqueado el programa
     }
 }
@@ -125,7 +136,7 @@ void Banco::auditor() {
                 if (!ok) { // Si no ha podido bloquear todas, suelta las que sí y espera un poco antes de reintentar
 
                     locks.clear();
-                    estadisticas_.sumar("pasadas fallidas", 1);
+                    estadisticas_.sumar("pasadas fallidas del auditor", 1);
                     std::this_thread::sleep_for(std::chrono::milliseconds(1));
                     continue;
                 }
@@ -178,9 +189,7 @@ void Banco::nomina() {
                     return;
                 }
             }
-            cuentas_[idx].ingresar(10); //Realiza el ingreso de 10 en la cuenta actual
-            registrarIngreso(10);
-            std::this_thread::sleep_for(std::chrono::milliseconds(1)); //Simula un tiempo de procesamiento para cada ingreso
+            cuentas_[idx].ingresar(10); //Realiza el ingreso de 10 en la cuenta actual (ingresar ya dura 1 ms con la cuenta cogida y apunta el ingreso en la propia cuenta)
         }
     }
 }
@@ -195,22 +204,12 @@ void Banco::cerrarAuditorYNomina() {
     cv_cierre_.notify_all();
 }
 
-void Banco::registrarIngreso(long cantidad) { // Suma los ingresos de forma segura
-
-    std::lock_guard<std::mutex> lock(mtx_totales_);
-    ingresos_ += cantidad;
-}
-
-void Banco::registrarRetirada(long cantidad) { // Suma las retiradas de forma segura
-
-    std::lock_guard<std::mutex> lock(mtx_totales_);
-    retiradas_ += cantidad;
-}
-
 void Banco::comprobarInvariantesConCuentasBloqueadas() { // Comprueba los invariantes de las cuentas, asumiendo que ya están bloqueadas
 
     const long long n = static_cast<long long>(cuentas_.size());
     long long sumaSaldos = 0;
+    long long totalIngresos = 0;
+    long long totalRetiradas = 0;
 
     for (size_t i = 0; i < cuentas_.size(); ++i) {
 
@@ -219,15 +218,8 @@ void Banco::comprobarInvariantesConCuentasBloqueadas() { // Comprueba los invari
             estadisticas_.violacion("Saldo negativo en cuenta " + std::to_string(i)); // Registra la violación si el saldo es negativo
         }
         sumaSaldos += saldo;
-    }
-
-    long long totalIngresos = 0;
-    long long totalRetiradas = 0;
-
-    {
-        std::lock_guard<std::mutex> lock(mtx_totales_); // Bloquea el mutex para proteger el acceso a los contadores de ingresos y retiradas
-        totalIngresos = ingresos_;
-        totalRetiradas = retiradas_;
+        totalIngresos += cuentas_[i].ingresosSinBloquear();   // los contadores estan dentro de cada cuenta, con el mismo mutex que el saldo
+        totalRetiradas += cuentas_[i].retiradasSinBloquear();
     }
 
     const long long saldoEsperado = 200LL * n + totalIngresos - totalRetiradas; // Calcula el saldo esperado según el invariante
