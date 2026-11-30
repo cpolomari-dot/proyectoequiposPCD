@@ -44,7 +44,7 @@ void Banco::cliente(int i) {
             const bool hecha = cuentas_[origen].transferirA(cuentas_[destino], importe, ctx_.estadisticas, modo_);
             // Si se hizo y el importe es sospechoso, hay que avisar al antifraude.
             if (hecha && importe >= umbral_) {
-                // Parte de p4 activar anti fraude
+                // TODO (P4): poner la cuenta origen en la cola antifraude
             }
         }
         // TODO (P2): j % 5 == 3 es un ingreso de 30 euros en el origen
@@ -57,6 +57,10 @@ void Banco::cliente(int i) {
         ctx_.estadisticas.sumar("operaciones hechas", 1);
         ctx_.vigilante.progreso();                 // sin esto el vigilante corta a los 2 s para que no se quede bloqueado el programa
     }
+}
+
+void Banco::conectarAntifraude(Antifraude* antifraude) {
+    antifraude_ = antifraude;
 }
 
 // Suma de todos los saldos. saldo() coge el mutex de cada cuenta para que no haya data races.

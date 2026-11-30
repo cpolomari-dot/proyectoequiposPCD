@@ -4,6 +4,7 @@
 #include <mutex>
 #include <vector>
 
+#include "Antifraude.h"
 #include "Cuenta.h"
 #include "Estadisticas.h"
 #include "Contexto.h"      
@@ -24,7 +25,6 @@ public:
 
     void cerrarAuditorYNomina();
     void comprobarInvariantesFinales();
-    // suma total de los saldos sirve para que podmaos utilizar invariane y vomprobar que la suma de los saldos es correcta y no hay errores en las transferencias
     long total() const; //Suma los saldos de todas las cuentas
 
     // Contabilización de ingresos y retiradas para el invariante de suma
@@ -46,6 +46,7 @@ private:
     int periodo_auditor_;
     bool fallo_inanicion_;
     Estadisticas& estadisticas_;
+    Antifraude* antifraude_ = nullptr;
 
 
     // Cierre limpio del auditor y de la nómina con el monitor interno de estado
