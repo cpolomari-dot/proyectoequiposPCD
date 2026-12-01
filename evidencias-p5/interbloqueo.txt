@@ -1,0 +1,12 @@
+Comando: banco --fallo interbloqueo --vigilante 500
+Codigo de salida: 3
+
+banco --fallo interbloqueo
+
+*** VIGILANTE (ejecución única): sin progreso durante 500 ms. Posible interbloqueo, livelock o despertar perdido. ***
+
+=== Esperas por tipo de hilo ===
+=== Métricas ===
+=== Invariantes ===
+  OK
+Se termina el proceso: los hilos bloqueados no se pueden despertar.

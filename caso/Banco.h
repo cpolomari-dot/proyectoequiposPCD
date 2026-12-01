@@ -7,15 +7,15 @@
 #include "Antifraude.h"
 #include "Cuenta.h"
 #include "Estadisticas.h"
+#include "Contexto.h"
 
 class Banco {
 
 public:
+    //recibe los valores del proyecto (contexto)
+    Banco(Contexto ctx, int cuentas, int distancia, int operaciones, int umbral);
 
-    Banco(int cuentas, int distancia, int operaciones, int umbral,
-          int periodoAuditor, bool falloInanicion, Estadisticas& estadisticas);
-
-    // Hilos gestionados por Banco 
+    // Hilos gestionados por Banco
 
     void cliente(int i); //El hilo de un cliente que realiza operaciones de transferencia entre cuentas
     void auditor(); //El hilo del auditor que comprueba invariantes y estadísticas
@@ -28,18 +28,16 @@ public:
     void conectarAntifraude(Antifraude* antifraude);
     long total() const; //Suma los saldos de todas las cuentas
 
-    // Contabilización de ingresos y retiradas para el invariante de suma
-
-    void registrarIngreso(long cantidad); //Suma los ingresos
-    void registrarRetirada(long cantidad); //Sumas las retiradas de forma segura
-
 private:
     void comprobarInvariantesConCuentasBloqueadas();
 
-    std::vector<Cuenta> cuentas_;
-    int distancia_;
-    int operaciones_;
-    int umbral_;
+    // Metodos para el auditor y la nomina
+    Contexto ctx_;                  // acceso a config, estadísticas, traza y vigilante
+    std::vector<Cuenta> cuentas_;   // las N cuentas del banco (cada una con 200 euros, su mutex y su variable de condición)
+    int distancia_;                 //  separación entre las dos cuentas de cada cliente
+    int operaciones_;               // operaciones que hace cada cliente
+    int umbral_;                    // importe desde el que una transferencia es sospechosa
+    ModoTransferencia modo_;        // sirve para elegir el modo de funcionamiento del banco según la configuración
     int periodo_auditor_;
     bool fallo_inanicion_;
     Estadisticas& estadisticas_;
@@ -51,11 +49,4 @@ private:
     std::mutex mtx_estado_;
     std::condition_variable cv_cierre_;
     bool detener_hilos_ = false;
-
-
-    // El mutex y los contadores protegidos para el cálculo del saldo esperado, en el invariante
-
-    std::mutex mtx_totales_;
-    long long ingresos_ = 0;
-    long long retiradas_ = 0;
 };

@@ -25,3 +25,101 @@ Registro de consultas realizadas con IA para el trabajo del Caso 3 (Banco).
 - **Qué se incorporó:** El orden de "acquire", "lock_guard" y "release" en "encolar()" y "desencolar()".
 - **Qué se descartó o corrigió y por qué:** Al principio había dejado "ctx.vigilante.progreso()" dentro del bucle de antifraude (como venía en el código base), pero revisando el enunciado vimos que el progreso solo lo cuentan las operaciones de los clientes; si lo llamaba también antifraude podía tapar un interbloqueo de clientes, así que lo quité.
 - **Ficheros y commits:** "caso/Antifraude.cpp" y la tabla de "Antifraude" en "DISENO.md" (commit "d95a730").
+
+## P5 — Manuel Alcantud
+
+### Uso de inteligencia artificial
+
+Durante el desarrollo de mi parte del proyecto he utilizado ChatGPT como herramienta de apoyo para resolver dudas, obtener propuestas de código y comprender mejor los conceptos de programación concurrente.
+
+Principalmente, me ha ayudado con:
+
+- La implementación de los métodos del semáforo.
+- La preparación de las pruebas con varios hilos.
+- La comprensión de los mutex y las variables de condición.
+- Los comentarios y las explicaciones del código.
+- La configuración del programa principal del banco.
+- La utilización de Git y GitHub.
+
+He incorporado el código de forma progresiva en Visual Studio, realizando las pruebas y subiendo los avances mediante mis propios commits.
+
+El objetivo de utilizar esta herramienta ha sido facilitar el desarrollo de mi parte del proyecto y comprender el funcionamiento del código para poder explicarlo durante la defensa.
+
+
+### Registro de ayuda recibida
+
+**Miembro:** Manuel Alcantud (P5)
+**Herramienta:** ChatGPT
+**Fechas:** 23 y 24 de noviembre de 2026.
+
+Durante el desarrollo he utilizado ChatGPT para obtener propuestas de implementación, resolver dudas y comprender el funcionamiento del código. He ido incorporando los cambios en Visual Studio y registrando los avances en mi rama personal `p5-manuel`.
+
+### Relación de aportaciones y commits
+
+| Trabajo realizado con apoyo de IA | Commit |
+|---|---|
+| Configuración de `.gitignore` | `6eb79c9` |
+| Implementación de `acquire()` | `65c995d` |
+| Implementación de `release()` | `1b8039b` |
+| Implementación de `tryAcquireFor()` | `7f2993d` |
+| Primera prueba del semáforo | `a578377` |
+| Prueba de devolución de permisos | `132c339` |
+| Prueba de bloqueo y desbloqueo | `3ab50c0` |
+| Prueba de concurrencia con 10 hilos | `14b302f` |
+| Configuración inicial del banco | `a7c4f68` |
+| Configuración de las seis claves | `6f13888` |
+| Adaptación a 12 hilos y 20 repeticiones | `80aa403` |
+| Prueba con `counting_semaphore` | `ab0c8bd` |
+| Documentación del monitor | `3889832` |
+| Documentación del semáforo en README | `9461944` |
+
+### Correcciones realizadas
+
+Durante el desarrollo se ha adaptado la prueba inicial de concurrencia a los requisitos exactos del enunciado, pasando de 10 hilos a 12 e incorporando 20 repeticiones por hilo.
+
+También se ha añadido la comparación con el semáforo estándar de C++.
+
+Se intentó integrar el trabajo de los compañeros, pero apareció un conflicto en `caso/main.cpp`. Se canceló temporalmente la integración para conservar las aportaciones de cada integrante.
+
+### Valoración personal
+
+La inteligencia artificial me ha servido como apoyo durante la práctica, tanto para desarrollar el código como para comprenderlo. He trabajado de forma progresiva, incorporando los cambios y realizando los commits individualmente.
+
+### Integración final de P5 - 24/11/2026
+
+Se ha utilizado ChatGPT como apoyo para la integración del código, la resolución de errores y la preparación de las pruebas.
+
+Se han incorporado las aportaciones de los compañeros y se ha comprobado que el proyecto compila correctamente, quedando pendientes algunas incidencias de funcionamiento del equipo.
+
+## Parte P2: Retiradas, Ingresos y Competición (Pouria)
+
+### Consulta 1 — Sincronización de retiradas con espera temporal en variable de condición
+- **Fecha:** 2026-11-24
+- **Miembro:** Pouria (P2)
+- **Herramienta:** Antigravity (Google Deepmind)
+- **Prompt:**
+  > *"En el caso 3 (Banco), tengo asignada la parte P2 (retiradas con espera de saldo de máx. 20 ms, ingresos que avisan y avisos en transferencias). ¿Cómo se debe estructurar el método retirar() en Cuenta utilizando std::condition_variable y std::unique_lock para respetar el límite de 20 ms y evitar despertares espurios?"*
+- **Respuesta obtenida (resumen):** Uso de `cv_.wait_for` pasando como predicado lambda `[this, importe]() { return saldo_ >= importe; }`. Durante la espera se mide el tiempo transcurrido con `std::chrono::steady_clock` y se anota con `estadisticas->registrarEspera("cliente", duracion)`.
+- **Qué se incorporó:** La implementación completa de `retirar()` en `caso/Cuenta.h` y `caso/Cuenta.cpp`, y su llamada en `caso/Banco.cpp` junto con `registrarRetirada(60)` cuando tiene éxito.
+- **Qué se descartó o corrigió:** Se verificó no usar espera activa ni bucles con sleep manuales; todo se realiza con la variable de condición y RAII.
+- **Ficheros y commits:** `caso/Cuenta.h`, `caso/Cuenta.cpp`, `caso/Banco.cpp`.
+
+### Consulta 2 — Mecanismo de notificación desde ingresos y transferencias
+- **Fecha:** 2026-11-24
+- **Miembro:** Pouria (P2)
+- **Herramienta:** Antigravity (Google Deepmind)
+- **Prompt:**
+  > *"¿Cómo deben coordinarse ingresar() y transferir() con retirar() para que los clientes esperando saldo sean avisados inmediatamente cuando llegue dinero?"*
+- **Respuesta obtenida (resumen):** `ingresar()` y `transferir()`/`mover()` deben llamar a `cv_.notify_all()` sobre la cuenta receptora tras incrementar el saldo.
+- **Qué se incorporó:** Notificación `cv_.notify_all()` en `Cuenta::ingresar` y conexión con `registrarIngreso(30)` en `Banco::cliente`.
+- **Ficheros y commits:** `caso/Cuenta.cpp`, `caso/Banco.cpp`, `DISENO.md`.
+
+### Consulta 3 — Paralelización eficiente de la función de competición
+- **Fecha:** 2026-11-24
+- **Miembro:** Pouria (P2)
+- **Herramienta:** Antigravity (Google Deepmind)
+- **Prompt:**
+  > *"Tengo que implementar producto(int hilos) en competicion/Producto.cpp para calcular el producto módulo 1 000 000 007 de 2 000 000 valores llamando exactamente una vez a valor(i). ¿Cuál es la forma más rápida y conforme a las reglas usando std::thread?"*
+- **Respuesta obtenida (resumen):** Dividir `[0, N_VALORES)` en `hilos` bloques contiguos, acumular localmente por hilo y multiplicar resultados tras `join()`.
+- **Qué se incorporó:** Implementación de `competicion/Producto.cpp` verificada con `./competicion --comprobar`.
+- **Ficheros y commits:** `competicion/Producto.cpp`, `DISENO.md`.

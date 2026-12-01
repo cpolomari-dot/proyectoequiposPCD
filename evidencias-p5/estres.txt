@@ -1,0 +1,6 @@
+Comando: banco --estres 5
+Codigo de salida: 0
+
+banco (versión correcta)
+
+--estres 5: 5 OK, 0 con invariantes rotos (misma configuración en todas).

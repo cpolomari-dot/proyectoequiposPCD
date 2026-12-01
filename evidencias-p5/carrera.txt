@@ -1,0 +1,24 @@
+Comando: banco --fallo carrera
+Codigo de salida: 1
+
+banco --fallo carrera
+
+=== Esperas por tipo de hilo ===
+  auditor                                      n=     8  media=  125.76 ms  max=  466.51 ms
+  cliente (retirada esperando saldo)           n=   200  media=   29.27 ms  max=  313.07 ms
+=== Métricas ===
+  operaciones hechas                           778
+  pasadas del auditor                          8
+  sospechosas analizadas                       33
+=== Invariantes ===
+  ROTOS: 72 violaciones. Primeras:
+   - saldo negativo tras una transferencia
+   - saldo negativo tras una transferencia
+   - saldo negativo tras una transferencia
+   - saldo negativo tras una transferencia
+   - saldo negativo tras una transferencia
+   - saldo negativo tras una transferencia
+   - saldo negativo tras una transferencia
+   - saldo negativo tras una transferencia
+   - saldo negativo tras una transferencia
+   - saldo negativo tras una transferencia

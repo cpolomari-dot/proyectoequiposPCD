@@ -1,0 +1,14 @@
+Comando: banco
+Codigo de salida: 0
+
+banco (versión correcta)
+
+=== Esperas por tipo de hilo ===
+  auditor                                      n=    18  media=  220.62 ms  max=  494.21 ms
+  cliente (retirada esperando saldo)           n=   200  media=   40.90 ms  max=  975.00 ms
+=== Métricas ===
+  operaciones hechas                           777
+  pasadas del auditor                          18
+  sospechosas analizadas                       26
+=== Invariantes ===
+  OK

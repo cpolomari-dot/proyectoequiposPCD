@@ -1,0 +1,15 @@
+Comando: banco --fallo inanicion
+Codigo de salida: 0
+
+banco --fallo inanicion
+
+=== Esperas por tipo de hilo ===
+  auditor                                      n=     1  media= 2402.68 ms  max= 2402.68 ms
+  cliente (retirada esperando saldo)           n=   200  media=   27.94 ms  max=  185.50 ms
+=== Métricas ===
+  operaciones hechas                           762
+  pasadas del auditor                          1
+  pasadas fallidas del auditor                 161
+  sospechosas analizadas                       32
+=== Invariantes ===
+  OK
