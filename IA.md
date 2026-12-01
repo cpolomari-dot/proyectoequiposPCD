@@ -129,7 +129,7 @@ Se han incorporado las aportaciones de los compañeros y se ha comprobado que el
 * **Fecha:** 2026-12-01
 * **Autor / Rol:** Quique (P3 — Auditor, nómina, invariantes y análisis experimental)
 * **Herramienta:** Asistente de IA (Gemini)
-* **Resumen de prompts:** Consultas sobre dónde ubicar los métodos en `Banco.cpp` y `Banco.h`, comentarios explicativos del funcionamiento, plan de tareas pendientes (comprobación de invariantes, coordinación con P1/P2/P5 y documentación), propuesta de firmas para `Banco.h` y corrección de errores de compilación/referencia en `Banco.h` y `Banco.cpp`.
+* **Resumen de prompts:** Consultas sobre dónde ubicar los métodos en `Banco.cpp` y `Banco.h`, comentarios explicativos del funcionamiento, plan de tareas pendientes (comprobación de invariantes, coordinación con P1/P2/P5 y documentación), propuesta de firmas para `Banco.h` y la corrección de errores de compilación/referencia en `Banco.h` y `Banco.cpp`.
 * **Aporte relevante de la respuesta:**
   * Orientación sobre la separación de responsabilidades entre `Banco.h` (declaraciones y atributos privados de sincronización/contadores), `Banco.cpp` (implementación de `auditor`, `nomina`, cierre ordenado e invariantes) y `main.cpp` (lanzamiento, `join()` y comprobación final).
   * Explicación detallada y comentada del ciclo de vida del auditor (espera con `wait_for`, orden de bloqueo de cuentas `0..N-1` y rama `--fallo inanicion` con `try_to_lock` y liberación RAII) y de la nómina (ingresos periódicos de `10` cada `30` ms con `1` ms por cuenta y cierre limpio mediante `condition_variable`).
