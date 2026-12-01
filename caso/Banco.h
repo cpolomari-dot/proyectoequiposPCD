@@ -1,52 +1,52 @@
 #pragma once
+
+#include <condition_variable>
+#include <mutex>
 #include <vector>
+
+#include "Antifraude.h"
 #include "Cuenta.h"
 #include "Estadisticas.h"
-#include <mutex>
-#include <condition_variable>
+#include "Contexto.h"
 
 class Banco {
+
 public:
-    Banco(int cuentas, int distancia, int operaciones,
-        int umbral, bool carrera = false,
-        bool interbloqueo = false);
+    //recibe los valores del proyecto (contexto)
+    Banco(Contexto ctx, int cuentas, int distancia, int operaciones, int umbral);
 
-    void cliente(int i); // el hilo del cliente i
-    // Funciones desarrolladas por P3.
-    void auditor();
-    void nomina();
+    // Hilos gestionados por Banco
+
+    void cliente(int i); //El hilo de un cliente que realiza operaciones de transferencia entre cuentas
+    void auditor(); //El hilo del auditor que comprueba invariantes y estadísticas
+    void nomina(); //El hilo de la nómina que realiza ingresos y retiradas periódicas
+
+    // Cierre, comprobación de invariantes y consulta
+
     void cerrarAuditorYNomina();
-    void comprobarinvariantesFinales();
-
-    // Configuracion del auditor y del modo inanicion.
-    void configurarAuditor(int periodo, bool inanicion,
-        Estadisticas& estadisticas);
-    long total() const;       // suma de saldos (provisional, para probar)
+    void comprobarInvariantesFinales();
+    void conectarAntifraude(Antifraude* antifraude);
+    long total() const; //Suma los saldos de todas las cuentas
 
 private:
-    std::vector<Cuenta> cuentas_;
-    int distancia_;
-    int operaciones_;
-    int umbral_;
-    // Indica si esta activado el modo de fallo carrera.
-    bool carrera_;
-    // Indica si esta activado el modo interbloqueo.
-    bool interbloqueo_;
-    // Configuracion del auditor.
-    int periodo_auditor_ = 20;
-    bool fallo_inanicion_ = false;
-    Estadisticas* estadisticas_ = nullptr;
+    void comprobarInvariantesConCuentasBloqueadas();
 
-    // Variables para detener el auditor y la nomina.
+    // Metodos para el auditor y la nomina
+    Contexto ctx_;                  // acceso a config, estadísticas, traza y vigilante
+    std::vector<Cuenta> cuentas_;   // las N cuentas del banco (cada una con 200 euros, su mutex y su variable de condición)
+    int distancia_;                 //  separación entre las dos cuentas de cada cliente
+    int operaciones_;               // operaciones que hace cada cliente
+    int umbral_;                    // importe desde el que una transferencia es sospechosa
+    ModoTransferencia modo_;        // sirve para elegir el modo de funcionamiento del banco según la configuración
+    int periodo_auditor_;
+    bool fallo_inanicion_;
+    Estadisticas& estadisticas_;
+    Antifraude* antifraude_ = nullptr;
+
+
+    // Cierre limpio del auditor y de la nómina con el monitor interno de estado
+
     std::mutex mtx_estado_;
     std::condition_variable cv_cierre_;
     bool detener_hilos_ = false;
-
-    // Registro de ingresos y retiradas.
-    std::mutex mtx_totales_;
-    long long ingresos_ = 0;
-    long long retiradas_ = 0;
-
-    // Funcion auxiliar desarrollada por P3.
-    void comprobarInvariantesConCuentasBloqueadas();
 };

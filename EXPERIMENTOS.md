@@ -10,4 +10,14 @@ Con el modo de fallo `inanicion`, el auditor intentará adquirir los mutex media
 
 Mi predicción es que, cuando exista mucha competencia entre los clientes, aumentará el número de pasadas fallidas del auditor.
 
-Estas predicciones se comprobarán posteriormente mediante ejecuciones reales del programa.
+## Resultados de la integración
+
+Se ejecutó `banco --periodo_auditor N` una vez por periodo con los demás parámetros por defecto.
+
+| Periodo configurado | Pasadas del auditor | Invariantes |
+|---:|---:|---|
+| 2 ms | 28 | OK |
+| 20 ms | 15 | OK |
+| 200 ms | 9 | OK |
+
+En estas ejecuciones, el número de pasadas descendió al aumentar el periodo. En una ejecución separada de `banco --fallo inanicion`, el auditor registró 163 intentos fallidos. Los recuentos pueden variar con la planificación de los hilos.

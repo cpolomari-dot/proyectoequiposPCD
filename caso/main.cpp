@@ -36,11 +36,6 @@ bool ejecutarSimulacion(
         return false;
     }
 
-    // Seleccionamos los modos de fallo.
-    const bool carrera = config.fallo("carrera");
-    const bool interbloqueo = config.fallo("interbloqueo");
-    const bool inanicion = config.fallo("inanicion");
-
     // Creamos el vigilante.
     Vigilante vigilante(
         std::chrono::milliseconds(
@@ -51,19 +46,10 @@ bool ejecutarSimulacion(
     vigilante.iniciar();
 
     // Creamos el banco.
-    Banco banco(cuentas, distancia, operaciones,
-        umbral, carrera, interbloqueo);
-
-    // Configuramos el auditor.
-    banco.configurarAuditor(
-        periodoAuditor, inanicion, estadisticas);
-
-    // Creamos el antifraude y el contexto.
+    Contexto ctx{config, estadisticas, traza, vigilante};
     Antifraude antifraude;
-
-    Contexto ctx{
-        config, estadisticas, traza, vigilante
-    };
+    Banco banco(ctx, cuentas, distancia, operaciones, umbral);
+    banco.conectarAntifraude(&antifraude);
 
     // Iniciamos el hilo antifraude.
     std::thread hiloAntifraude([&]() {
@@ -105,7 +91,7 @@ bool ejecutarSimulacion(
     hiloAntifraude.join();
 
     // Comprobamos los invariantes finales.
-    banco.comprobarinvariantesFinales();
+    banco.comprobarInvariantesFinales();
 
     // Detenemos el vigilante.
     vigilante.detener();

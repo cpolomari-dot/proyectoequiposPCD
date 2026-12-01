@@ -95,29 +95,18 @@ El resultado esperado es de 240 operaciones completadas con cada implementación
 
 ### Uso en el banco
 
-El semáforo propio se utilizará para controlar los huecos disponibles de la cola antifraude, cuya capacidad es de 8 elementos.
+La cola antifraude tiene capacidad para 8 elementos y usa el semáforo propio para contar los huecos libres y `std::counting_semaphore` para contar los elementos disponibles.
 
-## P5 - Integracion del banco
+## Ejecución del banco
 
-Se han integrado los hilos clientes, auditor,
-nomina y antifraude.
+El caso integra clientes, auditor, nómina y antifraude. El auditor comprueba el saldo total con los ingresos y retiradas registrados en cada cuenta. El vigilante mide el progreso de las operaciones de clientes.
 
-El programa dispone de tres modos de fallo:
+```text
+banco
+banco --fallo carrera
+banco --fallo interbloqueo
+banco --fallo inanicion
+banco --estres 5
+```
 
-- carrera
-- interbloqueo
-- inanicion
-
-El cierre de los hilos se realiza mediante join,
-notificaciones de cierre y un valor centinela.
-
-El proyecto compila correctamente.
-
-Incidencias pendientes de integracion del equipo:
-
-- Registro de los ingresos de la nomina.
-- Notificacion del progreso al vigilante.
-- Integracion completa de las operaciones de P2 y P4.
-
-La ejecucion normal todavia no supera todas
-las comprobaciones.
+Las salidas de referencia están en `evidencias-p5/`.
