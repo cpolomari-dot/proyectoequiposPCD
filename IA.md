@@ -139,3 +139,97 @@ Se han incorporado las aportaciones de los compañeros y se ha comprobado que el
   * **He incorporado** la estructura de métodos y atributos en `Banco.h` y `Banco.cpp`, la lógica de cierre con `mtx_estado_` y `cv_cierre_`, el registro de esperas/métricas/violaciones en `Estadísticas` y las correcciones sintácticas y de cabeceras.
   * **He adaptado** los nombres de los métodos de `Cuenta` y los parámetros/llamadas finales del constructor y `main.cpp` se ajustan a lo acordado con P1, P2 y P5 conforme avanzan las integraciones.
 * **Ficheros y commits relacionados:** `caso/Banco.h`, `caso/Banco.cpp` (commits: `[hash_commit_1]`, `[hash_commit_2]`).
+## Parte P1: Cuentas y transferencias (Carlos Polo Marí)
+
+### Consulta 1: Reparto del trabajo entre las 5 personas
+- **Miembro:** [Carlos]
+- **Herramienta:** Claude (Anthropic)
+- **Prompt:**
+  > necesito que distrubuyas el trabajo sobre el problema de el banco somos 5 personas
+
+  (adjunté el PDF del enunciado)
+
+  > no des nada echo solo la estructura de trabajo de que debe hacer casda persona y cuando ya que abran cosas que conecten entre si y se necesitaran primero que otras
+- **Respuesta obtenida:** Reparto de las 5 partes según el enunciado (cuentas y transferencias, retiradas, auditor y nómina, antifraude, Semaforo y modos de fallo), con las dependencias entre ellas (por ejemplo, "Semaforo" antes que "Antifraude") y un calendario por semanas. Sin código.
+- **Qué se incorporó:**  el reparto que acordó el equipo y el orden de dependencias.
+- **Qué se descartó o corrigió y por qué:** .
+- **Ficheros y commits:** Ninguno (planificación).
+  ### Consulta 2: Plan de mi parte 
+- **Miembro:** [Carlos]
+- **Herramienta:** Claude (Anthropic)
+- **Prompt:**
+  > necesito que me ayudes a organizar mi parte del proyecto te adjunto mis apuntes para que veas que hemos dado y como lo podemos hacer (no devuelvas codigo)
+
+  (después adjunté el PDF de apuntes de los temas 1 a 8)
+- **Respuesta obtenida:** propuso avanzar por pasos: "Cuenta", la transferencia, el hilo cliente y las pruebas. Con el PDF leyó los temas 4, 5, 7 y 8 y relacionó cada decisión de mi parte con un apartado (5.7, 5.8, 7.2, 8.5 y 8.6).
+- **Qué se incorporó:** El orden de trabajo por pasos y las referencias a los apuntes para poder justificar las decisiones en la defensa.
+- **Ficheros y commits:** Ninguno.
+  ### Consulta 3: Qué queda por hacer y de quién depende
+- **Miembro:** [Carlos]
+- **Herramienta:** Claude (Anthropic)
+- **Prompt:**
+  > eso es todo lo que tengo que hacer o falta algo ?
+
+  > lo que queda es solo testear el codigo?
+
+  > quiero que de esto me digas de quien te hace faslta cada parte
+
+  > dime de que parte es cada cosa
+
+  > tengo que esperar a mis compañeros para poder seguir avanzando ?
+
+  > ya esta que queda de codigo que pueda hgacer yo
+
+  > que queda por hacer
+- **Respuesta obtenida:** Listas de lo que me quedaba por hacer, de qué parte es cada fichero o método y qué depende de P2, P3, P4 y P5.
+- **Qué se incorporó:** El orden en que se hicieron las tareas y que queda por hacer.
+  ### Consulta 4: Errores de VS Code, CMake y depuración
+- **Miembro:** [Carlos]
+- **Herramienta:** Claude (Anthropic)
+- **Prompt:**
+  > sale este error al hacer debug
+
+  > sigue saliendo el mismo error
+
+  > falta inicializar cuenta
+
+  > sale esto al guardar
+
+  > sale esto ahora
+
+  > si que esta
+
+  > he cambiado el main de ejemplo por el mio esta bien ?
+
+  > desde donde debo hacer debug?
+
+  > pero desde la carpeta del main?
+
+  > el debug lo debo hacer cuando estoy en main.cpp no?
+
+  > donde
+
+  > sale esto cual uso
+
+  (con capturas de los errores)
+- **Respuesta obtenida:** Diagnóstico del error C2789, del aviso "content is newer" al guardar, del error LNK2019 (VS Code compilaba solo el fichero abierto con "cl.exe" y no usaba el "CMakeLists.txt") y de la elección del compilador. Explicó cómo compilar y depurar con la extensión CMake Tools.
+- **Qué se incorporó:** Compilar y depurar con CMake Tools, con el compilador "Visual Studio Community 2026 Release - amd64", y recuperar el "main.cpp" de ejemplo.
+### Consulta 5: Git (rama propia, "gitignore" y merge)
+- **Miembro:** [Carlos]
+- **Herramienta:** Claude (Anthropic)
+- **Prompt:**
+  > he subido el build sin querer ayudame a borrarlo
+
+  > me acabo de dar cuenta que he trabjado todo el rato desde el main y no me he echo una rama propia al ser mi parte la base de todo pasa algo ?
+
+  > vale como puedo crear una rama ahora y cambiar todo ahi
+
+  > lo que pasa es que mis compañeros ya han cargado codigo y hay cosas que no son mias
+
+  > alguien externo puede borrar mi rama o solo la puedo tocar yo ?
+
+  > necesito trarme a mi rama todo el trabajo dem mis compañeros
+
+  > quiero traer el trabajo de mis compañeros a mi rama
+- **Respuesta obtenida:** Pasos de git ("rm --cached", "switch -c", "fetch", "merge" y resolución de conflictos) y quién puede borrar una rama remota.
+- **Qué se incorporó:**  mi rama propia y el merge con "origin/main".
