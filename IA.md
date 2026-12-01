@@ -123,3 +123,19 @@ Se han incorporado las aportaciones de los compañeros y se ha comprobado que el
 - **Respuesta obtenida (resumen):** Dividir `[0, N_VALORES)` en `hilos` bloques contiguos, acumular localmente por hilo y multiplicar resultados tras `join()`.
 - **Qué se incorporó:** Implementación de `competicion/Producto.cpp` verificada con `./competicion --comprobar`.
 - **Ficheros y commits:** `competicion/Producto.cpp`, `DISENO.md`.
+
+### Consulta: Apoyo en cierre de P3 (auditor, nómina, invariantes) y depuración de `Banco.h` / `Banco.cpp`
+
+* **Fecha:** 2026-12-01
+* **Autor / Rol:** Quique (P3 — Auditor, nómina, invariantes y análisis experimental)
+* **Herramienta:** Asistente de IA (Gemini)
+* **Resumen de prompts:** Consultas sobre dónde ubicar los métodos en `Banco.cpp` y `Banco.h`, comentarios explicativos del funcionamiento, plan de tareas pendientes (comprobación de invariantes, coordinación con P1/P2/P5 y documentación), propuesta de firmas para `Banco.h` y corrección de errores de compilación/referencia en `Banco.h` y `Banco.cpp`.
+* **Aporte relevante de la respuesta:**
+  * Orientación sobre la separación de responsabilidades entre `Banco.h` (declaraciones y atributos privados de sincronización/contadores), `Banco.cpp` (implementación de `auditor`, `nomina`, cierre ordenado e invariantes) y `main.cpp` (lanzamiento, `join()` y comprobación final).
+  * Explicación detallada y comentada del ciclo de vida del auditor (espera con `wait_for`, orden de bloqueo de cuentas `0..N-1` y rama `--fallo inanicion` con `try_to_lock` y liberación RAII) y de la nómina (ingresos periódicos de `10` cada `30` ms con `1` ms por cuenta y cierre limpio mediante `condition_variable`).
+  * Guía para estructurar la comprobación de invariantes (saldo no negativo y consistencia de la suma total frente a ingresos y retiradas) y alinear llamadas con `Estadisticas`.
+  * Identificación y corrección de fallos detectados en revisión/compilación: cabeceras faltantes (`<vector>`, `<mutex>`, `<condition_variable>`, `<chrono>`, `<thread>`, `<string>`), `#pragma once`, duplicidades/llaves sobrantes, cierre de llaves en `Banco.cpp`, coherencia de nombres entre declaración y definición, y diagnóstico de métodos pendientes/distintos en `Cuenta` (`mutex`, lectura de saldo bloqueado e ingreso).
+* **Qué incorporé / Qué descarté o adapté:**
+  * **Incorporé:** la estructura de métodos y atributos en `Banco.h` y `Banco.cpp`, la lógica de cierre con `mtx_estado_` y `cv_cierre_`, el registro de esperas/métricas/violaciones en `Estadisticas` y las correcciones sintácticas y de cabeceras.
+  * **Adapté / Pendiente de enlazar:** los nombres de métodos de `Cuenta` y los parámetros/llamadas finales del constructor y `main.cpp` se ajustan a lo acordado con P1, P2 y P5 conforme avanzan las integraciones.
+* **Ficheros y commits relacionados:** `caso/Banco.h`, `caso/Banco.cpp` (commits: `[hash_commit_1]`, `[hash_commit_2]`).
