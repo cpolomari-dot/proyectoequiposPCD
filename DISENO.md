@@ -84,3 +84,38 @@ El número de permisos disponibles nunca debe ser negativo, partiendo de un valo
 ### Aplicación en el banco
 
 El semáforo propio se utiliza para controlar los huecos disponibles en la cola antifraude, cuya capacidad es de 8 elementos.
+
+## Auditor y nómina (`Banco`)
+
+### Diseño y sincronización
+
+La clase `Banco` gestiona el conjunto de `N` cuentas (`0 ... N-1`), los contadores globales de ingresos y retiradas necesarios para verificar el invariante contable, y los hilos del **auditor** y de la **nómina**[cite: 16, 17].
+
+* **Pasada del auditor (Regla 2):** Cada `periodo_auditor` ms, el auditor adquiere los mutex de todas las cuentas de forma secuencial y en orden ascendente (`0` hasta `N - 1`) mediante RAII (`std::unique_lock`)[cite: 1, 16, 17]. De este modo obtiene una foto consistente del sistema sin observar ninguna transferencia a medias y evita ciclos de espera con las operaciones de los clientes[cite: 17]. Mientras mantiene todas las cuentas bloqueadas, suma sus saldos, comprueba el invariante global e incrementa la métrica `"pasadas del auditor"`, liberando todos los cerrojos al finalizar sin modificar saldos ni bloquear nuevas peticiones tras soltarlos[cite: 16, 17].
+* **Hilo de nómina:** Cada `30 ms`, recorre las cuentas de `0` a `N - 1` de una en una[cite: 16]. En cada iteración bloquea únicamente la cuenta `i` durante `1 ms`, ingresa `10 €`, actualiza el total acumulado de ingresos y notifica en la variable de condición de dicha cuenta por si algún cliente estaba esperando saldo para realizar una retirada[cite: 16, 17].
+* **Cierre ordenado:** Cuando todos los hilos de cliente terminan su ejecución, `main` activa la bandera de finalización de `Banco` (protegida mediante sincronización adecuada) para que tanto el hilo del auditor como el de la nómina salgan de su bucle periódico y terminen antes de la comprobación final del invariante[cite: 17].
+
+---
+
+### Tabla de predicados
+
+| Clase / Componente | Operación | Espera mientras... | Quién avisa |
+| :--- | :--- | :--- | :--- |
+| `Banco` (Auditor) | `pasadaAuditor()` | Exista algún `mutex` de las cuentas `0 ... N-1` ocupado por otro hilo (cliente o nómina) al adquirirlos en orden ascendente (`0` a `N-1`). | El hilo que libera el `mutex` de la cuenta correspondiente al salir de su sección crítica (`std::unique_lock`). |
+| `Banco` (Nómina) | `ingresarNomina(i, 10)` | El `mutex` de la cuenta `i` esté ocupado por otro hilo (cliente o auditor). | El hilo que libera el `mutex` de la cuenta `i` al salir de su sección crítica (y la propia nómina llama a `notify_all()` / `notify_one()` sobre la variable de condición de la cuenta `i` tras ingresar los `10 €` para despertar retiradas en espera). |
+| `Banco` (Auditor / Nómina) | Bucle periódico (`esperaPeriodo`) | No haya transcurrido el periodo (`periodo_auditor` ms o `30 ms`) **y** `!terminado`. | El temporizador (`wait_for`) o `main` al llamar a `cerrar()` / `detener()` tras terminar todos los clientes (`notify_all()`). |
+
+---
+
+### Invariantes comprobados
+
+* **Cuadre contable global:** En cada pasada del auditor (y en la comprobación final de `main`), con todas las cuentas bloqueadas, se verifica que:
+  $$\sum_{i=0}^{N-1} \text{saldo}_i = 200 \times N + \text{ingresos}_{\text{clientes}} + \text{ingresos}_{\text{nómina}} - \text{retiradas}$$[cite: 17]
+* **No negatividad:** Ninguna cuenta presenta un saldo menor que `0 €` durante la inspección[cite: 17].
+
+---
+
+### Métricas y esperas registradas
+
+* **Espera:** Tiempo que tarda el auditor en completar la adquisición de los `N` mutex para iniciar su pasada (`auditor`)[cite: 17].
+* **Métricas:** `"pasadas del auditor"` (incrementada en `1` tras cada lectura completa) y `"pasadas fallidas del auditor"` (utilizada en el modo `--fallo inanicion` cuando `try_lock` encuentra una cuenta ocupada y aborta el intento)[cite: 17].
