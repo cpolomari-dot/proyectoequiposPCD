@@ -106,7 +106,7 @@ La clase `Banco` guarda el vector de cuentas (`0 ... N-1`), lleva el registro de
 ### Invariantes
 
 * **Cuadre total:** En cada pasada del auditor y al final del programa se comprueba que la suma de los saldos de todas las cuentas coincide con el dinero inicial más los ingresos menos las retiradas:
-  $$\sum_{i=0}^{N-1} \text{saldo}_i = 200 \times N + \text{ingresos}_{\text{clientes}} + \text{ingresos}_{\text{nómina}} - \text{retiradas}$$
+  $$\text{suma de saldos} = 200 \times N + \text{ingresos (clientes y nómina)} - \text{retiradas}$$
 * **Saldos no negativos:** Durante la revisión del auditor se verifica que ninguna cuenta tenga saldo negativo.
 
 ### Métricas y esperas
